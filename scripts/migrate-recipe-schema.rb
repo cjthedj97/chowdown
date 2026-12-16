@@ -6,6 +6,41 @@ require 'optparse'
 SCHEMA_LINE = 'recipe_schema: 1'
 RECIPE_GLOB = '_recipes/*.md'
 
+def add_recipe_schema(content)
+  lines = content.lines
+  return nil unless lines.first&.strip == '---'
+
+  closing_index = lines[1..]&.find_index { |line| line.strip == '---' }
+  return nil unless closing_index
+
+  closing_index += 1
+  front_matter = lines[1...closing_index]
+  return content if front_matter.any? { |line| line.match?(/^recipe_schema\s*:/) }
+
+  insert_index = find_schema_insert_index(front_matter)
+  next_front_matter = front_matter.dup
+  next_front_matter.insert(insert_index, "#{SCHEMA_LINE}\n")
+
+  ([lines.first] + next_front_matter + lines[closing_index..]).join
+end
+
+def find_schema_insert_index(front_matter)
+  layout_index = front_matter.find_index { |line| line.match?(/^layout\s*:/) }
+  return layout_index + 1 if layout_index
+
+  title_index = front_matter.find_index { |line| line.match?(/^title\s*:/) }
+  return title_index if title_index
+
+  0
+end
+
+def print_file_list(title, paths)
+  return if paths.empty?
+
+  puts "\n#{title}:"
+  paths.each { |path| puts "- #{path}" }
+end
+
 options = {
   fix: false,
   verbose: false
@@ -67,38 +102,3 @@ print_file_list('Missing valid front matter', results[:missing_front_matter])
 print_file_list('Already current', results[:already_current]) if options[:verbose]
 
 exit(results[:missing_front_matter].empty? ? 0 : 1)
-
-def add_recipe_schema(content)
-  lines = content.lines
-  return nil unless lines.first&.strip == '---'
-
-  closing_index = lines[1..]&.find_index { |line| line.strip == '---' }
-  return nil unless closing_index
-
-  closing_index += 1
-  front_matter = lines[1...closing_index]
-  return content if front_matter.any? { |line| line.match?(/^recipe_schema\s*:/) }
-
-  insert_index = find_schema_insert_index(front_matter)
-  next_front_matter = front_matter.dup
-  next_front_matter.insert(insert_index, "#{SCHEMA_LINE}\n")
-
-  ([lines.first] + next_front_matter + lines[closing_index..]).join
-end
-
-def find_schema_insert_index(front_matter)
-  layout_index = front_matter.find_index { |line| line.match?(/^layout\s*:/) }
-  return layout_index + 1 if layout_index
-
-  title_index = front_matter.find_index { |line| line.match?(/^title\s*:/) }
-  return title_index if title_index
-
-  0
-end
-
-def print_file_list(title, paths)
-  return if paths.empty?
-
-  puts "\n#{title}:"
-  paths.each { |path| puts "- #{path}" }
-end
