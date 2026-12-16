@@ -5,6 +5,8 @@ on:
     paths:
       - '_recipes/**/*.md'
       - 'scripts/validate-recipes.rb'
+      - 'scripts/migrate-recipe-schema.rb'
+      - 'tests/test_migrate_recipe_schema.rb'
       - '.github/workflows/recipe-validation.yml'
   workflow_dispatch:
 
@@ -21,6 +23,9 @@ jobs:
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.2'
+
+      - name: Test recipe schema migration
+        run: ruby tests/test_migrate_recipe_schema.rb
 
       - name: Find changed recipe files
         id: changed-recipes
